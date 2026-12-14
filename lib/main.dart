@@ -3,6 +3,10 @@ import 'models/production_plan.dart';
 import 'screens/plans_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/alerts_screen.dart';
+import 'screens/login_screen.dart';
+import 'services/auth_service.dart';
+
+final AuthService authService = AuthService();
 
 void main() {
   runApp(const MyApp());
@@ -53,7 +57,14 @@ class MyApp extends StatelessWidget {
         colorSchemeSeed: Colors.teal,
         useMaterial3: true,
       ),
-      home: const HomeScreen(),
+      home: ListenableBuilder(
+        listenable: authService,
+        builder: (context, child) {
+          return authService.isLoggedIn
+              ? const HomeScreen()
+              : LoginScreen(auth: authService);
+        },
+      ),
     );
   }
 }
@@ -71,6 +82,21 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('Mapal Plastics'),
+        actions: [
+          Center(
+            child: Text(authService.username),
+          ),
+          const SizedBox(width: 12),
+          IconButton(
+            tooltip: 'Logout',
+            onPressed: authService.logout,
+            icon: const Icon(Icons.logout),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: IndexedStack(
         index: selectedIndex,
         children: [
