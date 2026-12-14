@@ -5,6 +5,7 @@ import 'screens/dashboard_screen.dart';
 import 'screens/alerts_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/create_plan_screen.dart';
+import 'screens/actual_entry_screen.dart';
 import 'services/auth_service.dart';
 
 final AuthService authService = AuthService();
@@ -106,6 +107,34 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> recordActual() async {
+    final result = await Navigator.push<ActualEntryResult>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ActualEntryScreen(
+          plans: productionPlans,
+        ),
+      ),
+    );
+
+    if (result != null && mounted) {
+      setState(() {
+        result.plan.actual =
+            (result.plan.actual ?? 0) + result.quantity;
+
+        selectedIndex = 1;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Actual production saved for ${result.plan.id}',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -133,10 +162,24 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       floatingActionButton: selectedIndex == 0
-          ? FloatingActionButton.extended(
-              onPressed: createPlan,
-              icon: const Icon(Icons.add),
-              label: const Text('New Plan'),
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                FloatingActionButton.extended(
+                  heroTag: 'recordActual',
+                  onPressed: recordActual,
+                  icon: const Icon(Icons.edit_note),
+                  label: const Text('Record Actual'),
+                ),
+                const SizedBox(height: 12),
+                FloatingActionButton.extended(
+                  heroTag: 'newPlan',
+                  onPressed: createPlan,
+                  icon: const Icon(Icons.add),
+                  label: const Text('New Plan'),
+                ),
+              ],
             )
           : null,
       bottomNavigationBar: NavigationBar(
