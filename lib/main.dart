@@ -4,6 +4,7 @@ import 'screens/plans_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/alerts_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/create_plan_screen.dart';
 import 'services/auth_service.dart';
 
 final AuthService authService = AuthService();
@@ -79,6 +80,32 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int selectedIndex = 0;
 
+  Future<void> createPlan() async {
+    final newPlan = await Navigator.push<ProductionPlan>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CreatePlanScreen(
+          plans: productionPlans,
+        ),
+      ),
+    );
+
+    if (newPlan != null && mounted) {
+      setState(() {
+        productionPlans.add(newPlan);
+        selectedIndex = 0;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Production plan ${newPlan.id} created successfully',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -105,6 +132,13 @@ class _HomeScreenState extends State<HomeScreen> {
           AlertsScreen(plans: productionPlans),
         ],
       ),
+      floatingActionButton: selectedIndex == 0
+          ? FloatingActionButton.extended(
+              onPressed: createPlan,
+              icon: const Icon(Icons.add),
+              label: const Text('New Plan'),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
         onDestinationSelected: (index) {
