@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'models/production_plan.dart';
 import 'screens/plans_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/alerts_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -75,6 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           PlansScreen(plans: productionPlans),
           DashboardScreen(plans: productionPlans),
+          AlertsScreen(plans: productionPlans),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -90,6 +92,10 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(
             icon: Icon(Icons.dashboard),
             label: 'Dashboard',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.notifications),
+            label: 'Alerts',
           ),
         ],
       ),
