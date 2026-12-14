@@ -1,30 +1,95 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:mapal_plastics/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('Mapal application workflow', (tester) async {
+    await tester.binding.setSurfaceSize(
+      const Size(1200, 1000),
+    );
+
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(
+      find.text('Create Demo Account'),
+      findsOneWidget,
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'manager',
+    );
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      'Mapal1234',
+    );
+
+    await tester.ensureVisible(
+      find.text('Create Account'),
+    );
+
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Production Plans'),
+      findsOneWidget,
+    );
+
+    expect(
+      find.text('3 plans found'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Production Dashboard'),
+      findsOneWidget,
+    );
+
+    expect(find.text('2800 kg'), findsOneWidget);
+    expect(find.text('2630 kg'), findsOneWidget);
+    expect(find.text('93.9%'), findsOneWidget);
+
+    await tester.tap(find.text('Alerts'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Production Alerts'),
+      findsOneWidget,
+    );
+
+    expect(
+      find.text('Status: Active'),
+      findsOneWidget,
+    );
+
+    final acknowledgeButton =
+        find.text('Acknowledge Alert');
+
+    await tester.ensureVisible(acknowledgeButton);
+    await tester.pumpAndSettle();
+
+    await tester.tap(acknowledgeButton);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Status: Acknowledged'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Logout'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign In'), findsOneWidget);
   });
 }
