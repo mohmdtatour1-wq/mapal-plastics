@@ -1,6 +1,6 @@
 # Mapal Plastics - Production Management System
 
-## Sprint 01
+## Sprints 01 and 02
 
 A Flutter application for managing production plans,
 recording actual production and monitoring factory performance.
@@ -18,6 +18,12 @@ recording actual production and monitoring factory performance.
 4. F04 - Production plans and filtering.
 5. F05 - Production dashboard and KPI calculations.
 6. F06 - Production deviation alerts and acknowledgement.
+7. F07 - Persistent local production data storage.
+8. F08 - Edit production plans with validation.
+9. F09 - Timestamped production history.
+10. F10 - Downtime recording with duration and reason.
+11. F11 - Performance charts grouped by machine, date or shift.
+12. F12 - CSV export of production plan totals.
 
 ## Technologies
 
@@ -25,6 +31,7 @@ recording actual production and monitoring factory performance.
 - Dart
 - Material Design
 - Crypto package
+- shared_preferences
 - Git and GitHub
 
 ## Running the Application
@@ -50,7 +57,8 @@ then run:
 4. Record additional actual production quantities.
 5. Monitor production performance through the dashboard.
 6. Review and acknowledge production deviation alerts.
-7. Log out when finished.
+7. Edit plans from the plans screen; use the app-bar actions for history, downtime, performance charts and CSV export.
+8. Log out when finished.
 
 ## Testing
 
@@ -59,11 +67,9 @@ then run:
 
 ## Current Limitations
 
-This version is a working Sprint 01 prototype.
+This is a prototype. Production plans, reported entries and downtime records are stored locally using shared_preferences.
 
-Production data is illustrative and stored in memory.
-Accounts, production changes and alert acknowledgements
-are not permanently stored.
+The demo account resets on refresh. CSV export contains plan totals only, not separate history or downtime rows. Native export has not been tested.
 
 Authentication is for local demonstration only.
 Database integration, PLC connectivity, role-based
