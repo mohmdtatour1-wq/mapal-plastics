@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DowntimeScreen extends StatefulWidget {
@@ -61,20 +61,22 @@ class _DowntimeScreenState extends State<DowntimeScreen> {
     ];
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (!await prefs.setString('mapal_downtime', jsonEncode(next)))
+      if (!await prefs.setString('mapal_downtime', jsonEncode(next))) {
         throw StateError('Save failed');
+      }
       if (!mounted) return;
       setState(() => records = next);
       machine.clear();
       minutes.clear();
       reason.clear();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Could not save downtime. Please try again.'),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }

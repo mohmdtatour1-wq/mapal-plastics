@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../lib/models/production_plan.dart';
-import '../lib/screens/production_history_screen.dart';
-import '../lib/services/production_storage.dart';
+import 'package:mapal_plastics/models/production_plan.dart';
+import 'package:mapal_plastics/screens/production_history_screen.dart';
+import 'package:mapal_plastics/services/production_storage.dart';
 
 void main() {
   test('Loads legacy totals without inventing history', () async {

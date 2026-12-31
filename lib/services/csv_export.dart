@@ -1,5 +1,5 @@
 import '../models/production_plan.dart';
-import 'csv_download_io.dart' if (dart.library.html) 'csv_download_web.dart';
+import 'csv_download_io.dart' if (dart.library.js_interop) 'csv_download_web.dart';
 
 String csvCell(Object? value) {
   var s = value?.toString() ?? '';

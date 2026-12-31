@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/models/production_plan.dart';
-import '../lib/screens/create_plan_screen.dart';
+import 'package:mapal_plastics/models/production_plan.dart';
+import 'package:mapal_plastics/screens/create_plan_screen.dart';
 
 void main() {
   testWidgets('edit validates and preserves reported actual', (tester) async {

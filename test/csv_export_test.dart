@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/models/production_plan.dart';
-import '../lib/services/csv_export.dart';
+import 'package:mapal_plastics/models/production_plan.dart';
+import 'package:mapal_plastics/services/csv_export.dart';
 
 void main() {
   test('CSV quotes, protects spreadsheet formulas, and preserves blank actual', () {

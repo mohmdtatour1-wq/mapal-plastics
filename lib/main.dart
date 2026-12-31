@@ -2,7 +2,7 @@ import 'services/csv_export.dart';
 import 'screens/performance_screen.dart';
 import 'screens/downtime_screen.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'models/production_plan.dart';
 import 'screens/plans_screen.dart';
@@ -249,14 +249,16 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () async {
               try {
                 final result = await exportPlansCsv(productionPlans);
-                if (context.mounted)
+                if (context.mounted) {
                   ScaffoldMessenger.of(context)
                       .showSnackBar(SnackBar(content: Text(result)));
+                }
               } catch (error) {
-                if (context.mounted)
+                if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Export failed: $error')),
                   );
+                }
               }
             },
           ),
