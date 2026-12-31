@@ -229,96 +229,147 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 680;
+    final actions = <IconButton>[
+      IconButton(
+        tooltip: 'Machine downtime',
+        icon: const Icon(Icons.timer_off),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const DowntimeScreen()),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Export plans CSV',
+        icon: const Icon(Icons.download),
+        onPressed: () async {
+          try {
+            final result = await exportPlansCsv(productionPlans);
+            if (context.mounted) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(result)));
+            }
+          } catch (error) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Export failed: $error')),
+              );
+            }
+          }
+        },
+      ),
+      IconButton(
+        tooltip: 'Performance',
+        icon: const Icon(Icons.bar_chart),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PerformanceScreen(plans: productionPlans),
+          ),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Production history',
+        icon: const Icon(Icons.history),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ProductionHistoryScreen(plans: productionPlans),
+          ),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Logout',
+        onPressed: authService.logout,
+        icon: const Icon(Icons.logout),
+      ),
+    ];
+    final tabs = IndexedStack(
+      index: selectedIndex,
+      children: [
+        PlansScreen(plans: productionPlans, onEdit: editPlan),
+        DashboardScreen(plans: productionPlans),
+        AlertsScreen(plans: productionPlans),
+      ],
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mapal Plastics'),
         actions: [
-          Center(child: Text(authService.username)),
-          const SizedBox(width: 12),
-          IconButton(
-            tooltip: 'Machine downtime',
-            icon: const Icon(Icons.timer_off),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const DowntimeScreen()),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Export plans CSV',
-            icon: const Icon(Icons.download),
-            onPressed: () async {
-              try {
-                final result = await exportPlansCsv(productionPlans);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(result)));
-                }
-              } catch (error) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Export failed: $error')),
-                  );
-                }
-              }
-            },
-          ),
-          IconButton(
-            tooltip: 'Performance',
-            icon: const Icon(Icons.bar_chart),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => PerformanceScreen(plans: productionPlans),
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Production history',
-            icon: const Icon(Icons.history),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ProductionHistoryScreen(plans: productionPlans),
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Logout',
-            onPressed: authService.logout,
-            icon: const Icon(Icons.logout),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: IndexedStack(
-        index: selectedIndex,
-        children: [
-          PlansScreen(plans: productionPlans, onEdit: editPlan),
-          DashboardScreen(plans: productionPlans),
-          AlertsScreen(plans: productionPlans),
-        ],
-      ),
-      floatingActionButton: selectedIndex == 0
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                FloatingActionButton.extended(
-                  heroTag: 'recordActual',
-                  onPressed: recordActual,
-                  icon: const Icon(Icons.edit_note),
-                  label: const Text('Record Actual'),
+          if (compact)
+            PopupMenuButton<int>(
+              tooltip: 'More actions',
+              onSelected: (index) => actions[index].onPressed?.call(),
+              itemBuilder: (_) => [
+                PopupMenuItem<int>(
+                  enabled: false,
+                  child: Text(
+                    authService.username,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                const SizedBox(height: 12),
-                FloatingActionButton.extended(
-                  heroTag: 'newPlan',
-                  onPressed: createPlan,
-                  icon: const Icon(Icons.add),
-                  label: const Text('New Plan'),
-                ),
+                for (var i = 0; i < actions.length; i++)
+                  PopupMenuItem<int>(
+                    value: i,
+                    child: Row(
+                      children: [
+                        actions[i].icon,
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(actions[i].tooltip!)),
+                      ],
+                    ),
+                  ),
               ],
             )
-          : null,
+          else ...[
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 140),
+              child: Center(
+                child: Text(
+                  authService.username,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            ...actions,
+            const SizedBox(width: 8),
+          ],
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(child: tabs),
+          if (selectedIndex == 0)
+            SafeArea(
+              top: false,
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: recordActual,
+                      icon: const Icon(Icons.edit_note),
+                      label: const Text('Record Actual'),
+                    ),
+                    FilledButton.icon(
+                      onPressed: createPlan,
+                      icon: const Icon(Icons.add),
+                      label: const Text('New Plan'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
         onDestinationSelected: (index) {

@@ -26,7 +26,9 @@ class _PlansScreenState extends State<PlansScreen> {
     ValueChanged<String?> onChanged,
   ) {
     return SizedBox(
-      width: 165,
+      width: ((MediaQuery.sizeOf(context).width - 44) / 2)
+          .clamp(110.0, 165.0)
+          .toDouble(),
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
@@ -64,84 +66,94 @@ class _PlansScreenState extends State<PlansScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Production Plans')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Filter production plans',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Filter production plans',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      buildFilter('Machine', selectedMachine, [
+                        'All',
+                        ...widget.plans.map((p) => p.machine).toSet(),
+                      ], (value) => setState(() => selectedMachine = value!)),
+                      buildFilter('Shift', selectedShift, [
+                        'All',
+                        ...widget.plans.map((p) => p.shift).toSet(),
+                      ], (value) => setState(() => selectedShift = value!)),
+                      buildFilter('Date', selectedDate, [
+                        'All',
+                        ...widget.plans.map((p) => p.date).toSet(),
+                      ], (value) => setState(() => selectedDate = value!)),
+                      buildFilter('Product', selectedProduct, [
+                        'All',
+                        ...widget.plans.map((p) => p.product).toSet(),
+                      ], (value) => setState(() => selectedProduct = value!)),
+                    ],
+                  ),
+                  TextButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        selectedMachine = 'All';
+                        selectedShift = 'All';
+                        selectedDate = 'All';
+                        selectedProduct = 'All';
+                      });
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Reset filters'),
+                  ),
+                  Text('${filteredPlans.length} plans found'),
+                  const SizedBox(height: 12),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                buildFilter('Machine', selectedMachine, [
-                  'All',
-                  ...widget.plans.map((p) => p.machine).toSet(),
-                ], (value) => setState(() => selectedMachine = value!)),
-                buildFilter('Shift', selectedShift, [
-                  'All',
-                  ...widget.plans.map((p) => p.shift).toSet(),
-                ], (value) => setState(() => selectedShift = value!)),
-                buildFilter('Date', selectedDate, [
-                  'All',
-                  ...widget.plans.map((p) => p.date).toSet(),
-                ], (value) => setState(() => selectedDate = value!)),
-                buildFilter('Product', selectedProduct, [
-                  'All',
-                  ...widget.plans.map((p) => p.product).toSet(),
-                ], (value) => setState(() => selectedProduct = value!)),
-              ],
-            ),
-            TextButton.icon(
-              onPressed: () {
-                setState(() {
-                  selectedMachine = 'All';
-                  selectedShift = 'All';
-                  selectedDate = 'All';
-                  selectedProduct = 'All';
-                });
-              },
-              icon: const Icon(Icons.refresh),
-              label: const Text('Reset filters'),
-            ),
-            Text('${filteredPlans.length} plans found'),
-            const SizedBox(height: 12),
-            Expanded(
-              child: filteredPlans.isEmpty
-                  ? const Center(child: Text('No matching production plans'))
-                  : ListView.builder(
-                      itemCount: filteredPlans.length,
-                      itemBuilder: (context, index) {
-                        final plan = filteredPlans[index];
+          ),
+          if (filteredPlans.isEmpty)
+            const SliverToBoxAdapter(
+              child: Center(child: Text('No matching production plans')),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              sliver: SliverList.builder(
+                itemCount: filteredPlans.length,
+                itemBuilder: (context, index) {
+                  final plan = filteredPlans[index];
 
-                        return Card(
-                          child: ListTile(
-                            leading: const Icon(Icons.precision_manufacturing),
-                            title: Text('${plan.id} - ${plan.machine}'),
-                            subtitle: Text(
-                              '${plan.product}\n'
-                              '${plan.date} | Shift ${plan.shift}\n'
-                              'Target: ${plan.target} ${plan.unit}',
+                  return Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.precision_manufacturing),
+                      title: Text('${plan.id} - ${plan.machine}'),
+                      subtitle: Text(
+                        '${plan.product}\n'
+                        '${plan.date} | Shift ${plan.shift}\n'
+                        'Target: ${plan.target} ${plan.unit}',
+                      ),
+                      trailing: widget.onEdit == null
+                          ? null
+                          : IconButton(
+                              tooltip: 'Edit plan',
+                              icon: const Icon(Icons.edit),
+                              onPressed: () => widget.onEdit!(plan),
                             ),
-                            trailing: widget.onEdit == null
-                                ? null
-                                : IconButton(
-                                    tooltip: 'Edit plan',
-                                    icon: const Icon(Icons.edit),
-                                    onPressed: () => widget.onEdit!(plan),
-                                  ),
-                            isThreeLine: true,
-                          ),
-                        );
-                      },
+                      isThreeLine: true,
                     ),
+                  );
+                },
+              ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
