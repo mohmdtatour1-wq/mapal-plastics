@@ -1,3 +1,7 @@
+import 'services/csv_export.dart';
+import 'screens/performance_screen.dart';
+import 'screens/downtime_screen.dart';
+
 import 'package:flutter/material.dart';
 
 import 'models/production_plan.dart';
@@ -7,6 +11,7 @@ import 'screens/alerts_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/create_plan_screen.dart';
 import 'screens/actual_entry_screen.dart';
+import 'screens/production_history_screen.dart';
 import 'services/auth_service.dart';
 import 'services/production_storage.dart';
 
@@ -136,6 +141,44 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> editPlan(ProductionPlan plan) async {
+    final updatedPlan = await Navigator.push<ProductionPlan>(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            CreatePlanScreen(plans: productionPlans, editingPlan: plan),
+      ),
+    );
+
+    if (updatedPlan == null || !mounted) return;
+
+    final index = productionPlans.indexWhere(
+      (item) => item.id == updatedPlan.id,
+    );
+
+    if (index == -1) return;
+
+    setState(() {
+      productionPlans[index] = updatedPlan;
+    });
+
+    try {
+      await ProductionStorage.save(productionPlans);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to save changes locally')),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Production plan ${updatedPlan.id} updated')),
+    );
+  }
+
   Future<void> recordActual() async {
     final result = await Navigator.push<ActualEntryResult>(
       context,
@@ -147,6 +190,17 @@ class _HomeScreenState extends State<HomeScreen> {
     if (result != null && mounted) {
       setState(() {
         result.plan.actual = (result.plan.actual ?? 0) + result.quantity;
+        result.plan.entries.add(
+          ProductionEntry(
+            quantity: result.quantity,
+            recordedAt: DateTime.now(),
+            machine: result.plan.machine,
+            product: result.plan.product,
+            date: result.plan.date,
+            shift: result.plan.shift,
+            unit: result.plan.unit,
+          ),
+        );
 
         selectedIndex = 1;
       });
@@ -182,6 +236,51 @@ class _HomeScreenState extends State<HomeScreen> {
           Center(child: Text(authService.username)),
           const SizedBox(width: 12),
           IconButton(
+            tooltip: 'Machine downtime',
+            icon: const Icon(Icons.timer_off),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const DowntimeScreen()),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Export plans CSV',
+            icon: const Icon(Icons.download),
+            onPressed: () async {
+              try {
+                final result = await exportPlansCsv(productionPlans);
+                if (context.mounted)
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(result)));
+              } catch (error) {
+                if (context.mounted)
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Export failed: $error')),
+                  );
+              }
+            },
+          ),
+          IconButton(
+            tooltip: 'Performance',
+            icon: const Icon(Icons.bar_chart),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => PerformanceScreen(plans: productionPlans),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Production history',
+            icon: const Icon(Icons.history),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ProductionHistoryScreen(plans: productionPlans),
+              ),
+            ),
+          ),
+          IconButton(
             tooltip: 'Logout',
             onPressed: authService.logout,
             icon: const Icon(Icons.logout),
@@ -192,7 +291,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: IndexedStack(
         index: selectedIndex,
         children: [
-          PlansScreen(plans: productionPlans),
+          PlansScreen(plans: productionPlans, onEdit: editPlan),
           DashboardScreen(plans: productionPlans),
           AlertsScreen(plans: productionPlans),
         ],

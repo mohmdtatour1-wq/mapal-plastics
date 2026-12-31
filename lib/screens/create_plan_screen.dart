@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+
 import '../models/production_plan.dart';
 
 class CreatePlanScreen extends StatefulWidget {
   final List<ProductionPlan> plans;
 
-  const CreatePlanScreen({super.key, required this.plans});
+  final ProductionPlan? editingPlan;
+
+  const CreatePlanScreen({super.key, required this.plans, this.editingPlan});
 
   @override
   State<CreatePlanScreen> createState() => _CreatePlanScreenState();
@@ -22,6 +25,24 @@ class _CreatePlanScreenState extends State<CreatePlanScreen> {
   DateTime selectedDate = DateTime.now();
 
   String? errorMessage;
+
+  bool get isEditing => widget.editingPlan != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final plan = widget.editingPlan;
+
+    if (plan != null) {
+      machine = plan.machine;
+      product = plan.product;
+      shift = plan.shift;
+      unit = plan.unit;
+      selectedDate = DateTime.parse(plan.date);
+      targetController.text = plan.target.toString();
+    }
+  }
 
   String get formattedDate {
     final year = selectedDate.year;
@@ -67,6 +88,7 @@ class _CreatePlanScreenState extends State<CreatePlanScreen> {
 
     final duplicate = widget.plans.any(
       (plan) =>
+          plan.id != widget.editingPlan?.id &&
           plan.machine == machine &&
           plan.date == formattedDate &&
           plan.shift == shift,
@@ -82,14 +104,15 @@ class _CreatePlanScreenState extends State<CreatePlanScreen> {
     }
 
     final newPlan = ProductionPlan(
-      id: generatePlanId(),
+      id: widget.editingPlan?.id ?? generatePlanId(),
       machine: machine,
       product: product,
       date: formattedDate,
       shift: shift,
       target: double.parse(targetController.text.trim()),
       unit: unit,
-      actual: null,
+      actual: widget.editingPlan?.actual,
+      entries: widget.editingPlan?.entries,
     );
 
     Navigator.pop(context, newPlan);
@@ -108,10 +131,7 @@ class _CreatePlanScreenState extends State<CreatePlanScreen> {
         border: const OutlineInputBorder(),
       ),
       items: options.map((option) {
-        return DropdownMenuItem(
-          value: option,
-          child: Text(option),
-        );
+        return DropdownMenuItem(value: option, child: Text(option));
       }).toList(),
       onChanged: onChanged,
     );
@@ -127,7 +147,9 @@ class _CreatePlanScreenState extends State<CreatePlanScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Create Production Plan'),
+        title: Text(
+          isEditing ? 'Edit Production Plan' : 'Create Production Plan',
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -145,28 +167,22 @@ class _CreatePlanScreenState extends State<CreatePlanScreen> {
                     color: Colors.teal,
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'New Production Plan',
+                  Text(
+                    isEditing ? 'Edit Plan' : 'New Production Plan',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 24),
-                  dropdownField(
-                    'Machine',
-                    machine,
-                    ['Machine 01', 'Machine 02', 'Machine 03'],
-                    (value) => setState(() => machine = value!),
-                  ),
+                  dropdownField('Machine', machine, [
+                    'Machine 01',
+                    'Machine 02',
+                    'Machine 03',
+                  ], (value) => setState(() => machine = value!)),
                   const SizedBox(height: 16),
-                  dropdownField(
-                    'Product',
-                    product,
-                    ['Plastic Sheets', 'Packaging Sheets'],
-                    (value) => setState(() => product = value!),
-                  ),
+                  dropdownField('Product', product, [
+                    'Plastic Sheets',
+                    'Packaging Sheets',
+                  ], (value) => setState(() => product = value!)),
                   const SizedBox(height: 16),
                   OutlinedButton.icon(
                     onPressed: selectDate,
@@ -174,17 +190,15 @@ class _CreatePlanScreenState extends State<CreatePlanScreen> {
                     label: Text('Production date: $formattedDate'),
                   ),
                   const SizedBox(height: 16),
-                  dropdownField(
-                    'Shift',
-                    shift,
-                    ['A', 'B', 'C'],
-                    (value) => setState(() => shift = value!),
-                  ),
+                  dropdownField('Shift', shift, [
+                    'A',
+                    'B',
+                    'C',
+                  ], (value) => setState(() => shift = value!)),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: targetController,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(
+                    keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
                     decoration: const InputDecoration(
@@ -211,7 +225,9 @@ class _CreatePlanScreenState extends State<CreatePlanScreen> {
                   dropdownField(
                     'Unit',
                     unit,
-                    ['kg', 'sheets'],
+                    widget.editingPlan?.actual != null
+                        ? [widget.editingPlan!.unit]
+                        : ['kg', 'sheets'],
                     (value) => setState(() => unit = value!),
                   ),
                   if (errorMessage != null) ...[
@@ -227,7 +243,7 @@ class _CreatePlanScreenState extends State<CreatePlanScreen> {
                     child: FilledButton.icon(
                       onPressed: savePlan,
                       icon: const Icon(Icons.save),
-                      label: const Text('Create Plan'),
+                      label: Text(isEditing ? 'Save Changes' : 'Create Plan'),
                     ),
                   ),
                   const SizedBox(height: 12),

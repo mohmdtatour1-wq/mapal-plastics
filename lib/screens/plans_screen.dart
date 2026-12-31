@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+
 import '../models/production_plan.dart';
 
 class PlansScreen extends StatefulWidget {
   final List<ProductionPlan> plans;
 
-  const PlansScreen({super.key, required this.plans});
+  final Future<void> Function(ProductionPlan)? onEdit;
+
+  const PlansScreen({super.key, required this.plans, this.onEdit});
 
   @override
   State<PlansScreen> createState() => _PlansScreenState();
@@ -34,12 +37,15 @@ class _PlansScreenState extends State<PlansScreen> {
             value: selected,
             isExpanded: true,
             isDense: true,
-            items: options.map((option) {
-              return DropdownMenuItem(
-                value: option,
-                child: Text(option),
-              );
-            }).toList(),
+            items:
+                (options.contains(selected) ? options : [...options, selected])
+                    .map((option) {
+                      return DropdownMenuItem(
+                        value: option,
+                        child: Text(option),
+                      );
+                    })
+                    .toList(),
             onChanged: onChanged,
           ),
         ),
@@ -50,20 +56,14 @@ class _PlansScreenState extends State<PlansScreen> {
   @override
   Widget build(BuildContext context) {
     final filteredPlans = widget.plans.where((plan) {
-      return (selectedMachine == 'All' ||
-              plan.machine == selectedMachine) &&
-          (selectedShift == 'All' ||
-              plan.shift == selectedShift) &&
-          (selectedDate == 'All' ||
-              plan.date == selectedDate) &&
-          (selectedProduct == 'All' ||
-              plan.product == selectedProduct);
+      return (selectedMachine == 'All' || plan.machine == selectedMachine) &&
+          (selectedShift == 'All' || plan.shift == selectedShift) &&
+          (selectedDate == 'All' || plan.date == selectedDate) &&
+          (selectedProduct == 'All' || plan.product == selectedProduct);
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Production Plans'),
-      ),
+      appBar: AppBar(title: const Text('Production Plans')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -71,40 +71,29 @@ class _PlansScreenState extends State<PlansScreen> {
           children: [
             const Text(
               'Filter production plans',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             Wrap(
               spacing: 12,
               runSpacing: 12,
               children: [
-                buildFilter(
-                  'Machine',
-                  selectedMachine,
-                  ['All', ...widget.plans.map((p) => p.machine).toSet()],
-                  (value) => setState(() => selectedMachine = value!),
-                ),
-                buildFilter(
-                  'Shift',
-                  selectedShift,
-                  ['All', ...widget.plans.map((p) => p.shift).toSet()],
-                  (value) => setState(() => selectedShift = value!),
-                ),
-                buildFilter(
-                  'Date',
-                  selectedDate,
-                  ['All', ...widget.plans.map((p) => p.date).toSet()],
-                  (value) => setState(() => selectedDate = value!),
-                ),
-                buildFilter(
-                  'Product',
-                  selectedProduct,
-                  ['All', ...widget.plans.map((p) => p.product).toSet()],
-                  (value) => setState(() => selectedProduct = value!),
-                ),
+                buildFilter('Machine', selectedMachine, [
+                  'All',
+                  ...widget.plans.map((p) => p.machine).toSet(),
+                ], (value) => setState(() => selectedMachine = value!)),
+                buildFilter('Shift', selectedShift, [
+                  'All',
+                  ...widget.plans.map((p) => p.shift).toSet(),
+                ], (value) => setState(() => selectedShift = value!)),
+                buildFilter('Date', selectedDate, [
+                  'All',
+                  ...widget.plans.map((p) => p.date).toSet(),
+                ], (value) => setState(() => selectedDate = value!)),
+                buildFilter('Product', selectedProduct, [
+                  'All',
+                  ...widget.plans.map((p) => p.product).toSet(),
+                ], (value) => setState(() => selectedProduct = value!)),
               ],
             ),
             TextButton.icon(
@@ -123,9 +112,7 @@ class _PlansScreenState extends State<PlansScreen> {
             const SizedBox(height: 12),
             Expanded(
               child: filteredPlans.isEmpty
-                  ? const Center(
-                      child: Text('No matching production plans'),
-                    )
+                  ? const Center(child: Text('No matching production plans'))
                   : ListView.builder(
                       itemCount: filteredPlans.length,
                       itemBuilder: (context, index) {
@@ -140,6 +127,13 @@ class _PlansScreenState extends State<PlansScreen> {
                               '${plan.date} | Shift ${plan.shift}\n'
                               'Target: ${plan.target} ${plan.unit}',
                             ),
+                            trailing: widget.onEdit == null
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Edit plan',
+                                    icon: const Icon(Icons.edit),
+                                    onPressed: () => widget.onEdit!(plan),
+                                  ),
                             isThreeLine: true,
                           ),
                         );
