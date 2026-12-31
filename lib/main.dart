@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'models/production_plan.dart';
 import 'screens/plans_screen.dart';
 import 'screens/dashboard_screen.dart';
@@ -7,11 +8,32 @@ import 'screens/login_screen.dart';
 import 'screens/create_plan_screen.dart';
 import 'screens/actual_entry_screen.dart';
 import 'services/auth_service.dart';
+import 'services/production_storage.dart';
 
 final AuthService authService = AuthService();
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    final savedPlans = await ProductionStorage.load();
+
+    if (savedPlans != null) {
+      productionPlans
+        ..clear()
+        ..addAll(savedPlans);
+    }
+
+    runApp(const MyApp());
+  } catch (error) {
+    runApp(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(child: Text('Unable to load saved production data.')),
+        ),
+      ),
+    );
+  }
 }
 
 final List<ProductionPlan> productionPlans = [
@@ -55,10 +77,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Mapal Plastics',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: Colors.teal,
-        useMaterial3: true,
-      ),
+      theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
       home: ListenableBuilder(
         listenable: authService,
         builder: (context, child) {
@@ -85,9 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final newPlan = await Navigator.push<ProductionPlan>(
       context,
       MaterialPageRoute(
-        builder: (context) => CreatePlanScreen(
-          plans: productionPlans,
-        ),
+        builder: (context) => CreatePlanScreen(plans: productionPlans),
       ),
     );
 
@@ -97,11 +114,23 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex = 0;
       });
 
+      try {
+        await ProductionStorage.save(productionPlans);
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Changes are in memory but could not be saved.'),
+          ),
+        );
+        return;
+      }
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Production plan ${newPlan.id} created successfully',
-          ),
+          content: Text('Production plan ${newPlan.id} created successfully'),
         ),
       );
     }
@@ -111,25 +140,34 @@ class _HomeScreenState extends State<HomeScreen> {
     final result = await Navigator.push<ActualEntryResult>(
       context,
       MaterialPageRoute(
-        builder: (context) => ActualEntryScreen(
-          plans: productionPlans,
-        ),
+        builder: (context) => ActualEntryScreen(plans: productionPlans),
       ),
     );
 
     if (result != null && mounted) {
       setState(() {
-        result.plan.actual =
-            (result.plan.actual ?? 0) + result.quantity;
+        result.plan.actual = (result.plan.actual ?? 0) + result.quantity;
 
         selectedIndex = 1;
       });
 
+      try {
+        await ProductionStorage.save(productionPlans);
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Changes are in memory but could not be saved.'),
+          ),
+        );
+        return;
+      }
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Actual production saved for ${result.plan.id}',
-          ),
+          content: Text('Actual production saved for ${result.plan.id}'),
         ),
       );
     }
@@ -141,9 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Mapal Plastics'),
         actions: [
-          Center(
-            child: Text(authService.username),
-          ),
+          Center(child: Text(authService.username)),
           const SizedBox(width: 12),
           IconButton(
             tooltip: 'Logout',
@@ -188,10 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
           setState(() => selectedIndex = index);
         },
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.list_alt),
-            label: 'Plans',
-          ),
+          NavigationDestination(icon: Icon(Icons.list_alt), label: 'Plans'),
           NavigationDestination(
             icon: Icon(Icons.dashboard),
             label: 'Dashboard',
